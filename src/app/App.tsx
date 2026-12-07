@@ -7,8 +7,8 @@ import { RootLayout } from '@/layouts/RootLayout'
 export function App() {
   return (
     <Routes>
+      <Route path={siteConfig.homePath} element={<HomePage />} />
       <Route element={<RootLayout />}>
-        <Route path={siteConfig.homePath} element={<HomePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

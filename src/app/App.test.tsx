@@ -13,37 +13,50 @@ function renderSite(path = '/') {
 }
 
 describe('site institucional', () => {
-  it('apresenta o conteúdo, a marca e os pontos de referência', () => {
+  it('apresenta a marca, o simbolo e a assinatura', () => {
+    document.documentElement.dataset.theme = 'light'
     renderSite()
-    expect(screen.getByRole('banner')).toBeVisible()
-    expect(screen.getByRole('main')).toBeVisible()
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      String(new Date().getFullYear()),
-    )
-    expect(screen.getByRole('link', { name: 'krealo.' })).toHaveAttribute(
-      'href',
-      '/',
-    )
+
+    const banner = screen.getByRole('banner')
+    const main = screen.getByRole('main')
+    const footer = screen.getByRole('contentinfo')
+
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Ideias que ganham vida.',
-      }),
+      screen.getByRole('heading', { level: 1, name: 'krealo.' }),
     ).toBeVisible()
+    expect(banner.textContent).toBe('krealo.')
+    expect(main.textContent).toBe('')
+    expect(main.querySelector('svg')).toBeVisible()
+    expect(footer.textContent).toBe('origin: web & design')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(
-      screen.getByText(
-        'Criamos experiências digitais que transformam necessidades reais em novas possibilidades.',
-      ),
+      screen.getByRole('button', { name: 'Ativar tema claro' }),
     ).toBeVisible()
-    expect(screen.getByText('Em desenvolvimento.')).toBeVisible()
-    expect(screen.queryByText('Kune')).not.toBeInTheDocument()
+    expect(main.closest('[data-theme]')).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('alterna o tema da landing pelo ponto central', async () => {
+    renderSite()
+    await userEvent.tab()
     expect(
-      screen.queryByRole('heading', { name: 'Produtos' }),
-    ).not.toBeInTheDocument()
+      screen.getByRole('button', { name: 'Ativar tema claro' }),
+    ).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('main').closest('[data-theme]')).toHaveAttribute(
+      'data-theme',
+      'light',
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ativar tema escuro' }),
+    )
+    expect(screen.getByRole('main').closest('[data-theme]')).toHaveAttribute(
+      'data-theme',
+      'dark',
+    )
   })
 
   it('oferece o atalho de teclado para o conteúdo', async () => {
-    renderSite()
+    renderSite('/desconhecida')
     await userEvent.tab()
     expect(
       screen.getByRole('link', { name: 'Ir para o conteúdo' }),
@@ -59,13 +72,11 @@ describe('site institucional', () => {
     await userEvent.click(
       screen.getByRole('link', { name: 'Voltar ao início' }),
     )
-    expect(
-      screen.getByRole('heading', { name: 'Ideias que ganham vida.' }),
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'krealo.' })).toBeVisible()
   })
 
   it('alterna e persiste os temas', async () => {
-    renderSite()
+    renderSite('/desconhecida')
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     await userEvent.click(
       screen.getByRole('button', { name: /tema: sistema/i }),
@@ -85,7 +96,7 @@ describe('site institucional', () => {
       removeEventListener: vi.fn(),
     }
     vi.stubGlobal('matchMedia', () => preference)
-    renderSite()
+    renderSite('/desconhecida')
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
     preference.matches = false
     const [, listener] = preference.addEventListener.mock.calls[0] as [
